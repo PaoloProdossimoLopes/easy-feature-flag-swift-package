@@ -1,6 +1,6 @@
 [English](../README.md) · [Português (Brasil)](../i18n/README.pt-BR.md) · **Español**
 
-[![Swift 6.4](https://img.shields.io/badge/Swift-6.4-orange?logo=swift&logoColor=white)](../.github/workflows/build_and_test_packages.yml)
+[![Swift Package Manager](https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package/actions/workflows/build_and_test_packages.yml/badge.svg?branch=main)](https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package/actions/workflows/build_and_test_packages.yml)
 
 # EasyFeatureFlag
 
@@ -55,13 +55,13 @@ Ahora el módulo de compra solo depende del protocolo. Cada prueba puede elegir 
 
 ### Swift Package Manager
 
-En Xcode, añade la carpeta del repositorio como paquete local. Vincula `EasyFeatureFlag` a los módulos de negocio y añade `EasyPostHogFeatureFlag` a la app. Vincula `PostHog` al target que configura el SDK.
+En Xcode, añade `https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git` como dependencia a partir de la versión `0.1.0`. Vincula `EasyFeatureFlag` a los módulos de negocio y añade `EasyPostHogFeatureFlag` a la app. Vincula `PostHog` al target que configura el SDK.
 
-Para una app SwiftPM en una carpeta hermana, añade estas dependencias a `Package.swift`. Ajusta la ruta local según corresponda.
+Para usar Swift Package Manager, añade estas dependencias a `Package.swift`.
 
 ```swift
 dependencies: [
-    .package(path: "../easy-feature-flag-swift-package"),
+    .package(url: "https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git", from: "0.1.0"),
     .package(url: "https://github.com/PostHog/posthog-ios.git", from: "4.5.10", traits: [])
 ]
 ```
@@ -84,7 +84,7 @@ Si la app ya usa PostHog, reutiliza la dependencia en una versión 4.x a partir 
 La [guía para agentes](../skills/easy-feature-flag-swift-package-guide/SKILL.md) indica qué dependencia usar en los módulos y en la raíz de composición de la app. Desde el proyecto consumidor, ejecuta
 
 ```sh
-npx skills add ../easy-feature-flag-swift-package --skill easy-feature-flag-swift-package-guide
+npx skills add PaoloProdossimoLopes/easy-feature-flag-swift-package --skill easy-feature-flag-swift-package-guide
 ```
 
 Para la instalación manual, copia la [carpeta de la skill](../skills/easy-feature-flag-swift-package-guide/) en `.agents/skills/`. Instala el paquete Swift por separado.
