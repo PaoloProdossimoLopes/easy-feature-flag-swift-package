@@ -1,32 +1,34 @@
 // swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
+let swiftSettings = [SwiftSetting.enableUpcomingFeature("ApproachableConcurrency")]
 let package = Package(
     name: "EasyFeatureFlag",
+    platforms: [
+        .iOS(.v15), .macOS(.v12), .tvOS(.v15), .watchOS(.v10), .visionOS(.v1)
+    ],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "EasyFeatureFlag",
-            targets: ["EasyFeatureFlag"]
-        ),
+        .library(name: "EasyFeatureFlag", targets: ["EasyFeatureFlag"]),
+        .library(name: "EasyPostHogFeatureFlag", targets: ["EasyPostHogFeatureFlag"])
+    ],
+    dependencies: [
+        .package(url: "https://github.com/PostHog/posthog-ios.git", from: "4.5.10", traits: [])
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
+        .target(name: "EasyFeatureFlag", swiftSettings: swiftSettings),
         .target(
-            name: "EasyFeatureFlag",
-            swiftSettings: [
-                .enableUpcomingFeature("ApproachableConcurrency"),
+            name: "EasyPostHogFeatureFlag",
+            dependencies: [
+                "EasyFeatureFlag",
+                .product(name: "PostHog", package: "posthog-ios")
             ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
-            name: "EasyFeatureFlagTests",
-            dependencies: ["EasyFeatureFlag"],
-            swiftSettings: [
-                .enableUpcomingFeature("ApproachableConcurrency"),
-            ],
-        ),
+            name: "EasyPostHogFeatureFlagTests",
+            dependencies: ["EasyFeatureFlag", "EasyPostHogFeatureFlag"],
+            swiftSettings: swiftSettings
+        )
     ]
 )
