@@ -1,6 +1,15 @@
 {
-  "originHash" : "9fba6c0a283884fbccea8e0686d13c77c9355f2067b1189144398b87bb630a41",
+  "originHash" : "7ff4ea3f26e836b21f943391c5f262c2ec008ea342a79b1562f04acf0bc7d28b",
   "pins" : [
+    {
+      "identity" : "easy-mock-swift-package",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/PaoloProdossimoLopes/easy-mock-swift-package.git",
+      "state" : {
+        "revision" : "998265f224ec23287020719e795cae7909583013",
+        "version" : "0.2.0"
+      }
+    },
     {
       "identity" : "posthog-ios",
       "kind" : "remoteSourceControl",
