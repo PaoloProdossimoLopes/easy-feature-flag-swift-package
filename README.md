@@ -6,9 +6,13 @@
 
 Read Boolean feature flags in Swift and test both paths with local values.
 
+If your app already configures PostHog, you can read a flag immediately.
+
 ```swift
-let useNewCheckout = flags.isOn("new-checkout")
-let showRecommendations = flags.isOn("recommendations", default: true)
+import EasyPostHogFeatureFlag
+
+let featureFlag = EasyPostHogFeatureFlag()
+print(featureFlag.isOn("new-checkout") ? "New checkout" : "Classic checkout")
 ```
 
 ## Overview
@@ -23,33 +27,7 @@ let showRecommendations = flags.isOn("recommendations", default: true)
 
 ## Why use EasyFeatureFlag?
 
-### Direct SDK access
-
-```swift
-import PostHog
-
-struct Checkout {
-    var usesNewCheckout: Bool {
-        PostHogSDK.shared.isFeatureEnabled("new-checkout", defaultValue: false)
-    }
-}
-```
-
-### With EasyFeatureFlag
-
-```swift
-import EasyFeatureFlag
-
-struct Checkout {
-    let flags: any FeatureFlag
-
-    var usesNewCheckout: Bool {
-        flags.isOn("new-checkout")
-    }
-}
-```
-
-The feature now depends only on the protocol. A test can choose the checkout experience without configuring a global SDK.
+Calling `PostHogSDK.shared` inside checkout ties every test to the shared SDK. Pass `any FeatureFlag` into checkout instead. The app supplies PostHog, and each test can supply its own values. The [checkout example](#examples) shows both paths.
 
 ## Installation
 
@@ -68,15 +46,32 @@ dependencies: [
 
 If the app already uses PostHog, reuse its dependency on a compatible 4.x version starting at 4.5.10. Keep any enabled traits. The example skips optional SDK features.
 
+Connect the targets in your package. Here, `CheckoutFeature` is a module you create in your app.
+
 ```swift
-.executableTarget(
-    name: "App",
-    dependencies: [
-        .product(name: "EasyFeatureFlag", package: "easy-feature-flag-swift-package"),
-        .product(name: "EasyPostHogFeatureFlag", package: "easy-feature-flag-swift-package"),
-        .product(name: "PostHog", package: "posthog-ios")
-    ]
-)
+targets: [
+    .target(
+        name: "CheckoutFeature",
+        dependencies: [
+            .product(name: "EasyFeatureFlag", package: "easy-feature-flag-swift-package")
+        ]
+    ),
+    .executableTarget(
+        name: "App",
+        dependencies: [
+            "CheckoutFeature",
+            .product(name: "EasyPostHogFeatureFlag", package: "easy-feature-flag-swift-package"),
+            .product(name: "PostHog", package: "posthog-ios")
+        ]
+    ),
+    .testTarget(
+        name: "CheckoutFeatureTests",
+        dependencies: [
+            "CheckoutFeature",
+            .product(name: "EasyFeatureFlag", package: "easy-feature-flag-swift-package")
+        ]
+    )
+]
 ```
 
 ### Coding agents
@@ -91,35 +86,76 @@ For manual installation, copy the [skill folder](skills/easy-feature-flag-swift-
 
 ## Examples
 
-### App startup
+### 1. Define the checkout behavior in `CheckoutFeature`
+
+Keep the classic checkout until `new-checkout` is enabled. Keep showing recommendations unless `recommendations` is explicitly disabled.
+
+```swift
+import EasyFeatureFlag
+
+public struct Checkout {
+    private let featureFlag: any FeatureFlag
+
+    public init(featureFlag: any FeatureFlag) {
+        self.featureFlag = featureFlag
+    }
+
+    public var usesNewCheckout: Bool {
+        featureFlag.isOn("new-checkout")
+    }
+
+    public var showsRecommendations: Bool {
+        featureFlag.isOn("recommendations", default: true)
+    }
+}
+```
+
+### 2. Configure PostHog and inject the adapter in `App`
 
 Configure PostHog once with your project token and regional host. Skip the setup call if the app already configures the SDK.
 
 ```swift
-import EasyFeatureFlag
+import CheckoutFeature
 import EasyPostHogFeatureFlag
 import PostHog
 
 let config = PostHogConfig(projectToken: "YOUR_PROJECT_TOKEN", host: "https://us.i.posthog.com")
 PostHogSDK.shared.setup(config)
 
-let flags: any FeatureFlag = EasyPostHogFeatureFlag()
-let checkout = Checkout(flags: flags)
+let checkout = Checkout(featureFlag: EasyPostHogFeatureFlag())
 ```
 
-### Choosing a fallback
+### 3. Choose what to show
 
-| Current value | `isOn(key)` | `isOn(key, default: true)` |
-| --- | --- | --- |
-| `true` | `true` | `true` |
-| `false` | `false` | `false` |
-| Unavailable | `false` | `true` |
-
-The fallback applies when the SDK is unconfigured, the key is missing or no value has loaded yet. PostHog treats a nonempty variant as enabled. Reads return immediately. To update the UI after loading, observe `PostHogSDK.shared.onFeatureFlags` in the app and read the flag again.
-
-### Offline tests
+When the user opens checkout, read both properties on the same `checkout` instance.
 
 ```swift
+let screen = checkout.usesNewCheckout ? "New checkout" : "Classic checkout"
+print(screen)
+
+if checkout.showsRecommendations {
+    print("Show product recommendations")
+}
+```
+
+Each flag has its own fallback. A known value always wins, even when it is `false`.
+
+| Value of each flag | `new-checkout` | `recommendations` |
+| --- | --- | --- |
+| `true` | New checkout | Show |
+| `false` | Classic checkout | Hide |
+| Unavailable | Classic checkout | Show |
+
+If the SDK is unconfigured, the key is missing or no value has loaded yet, `isOn(_:)` defaults to `false` and `isOn(_:default:)` uses the supplied value. PostHog treats a nonempty variant as enabled.
+
+Reads return immediately. To refresh an open screen after loading, observe `PostHogSDK.shared.onFeatureFlags` in the app and read the properties again.
+
+### 4. Test checkout offline in `CheckoutFeatureTests`
+
+Use a dictionary to supply known values. Leave a key out to exercise its fallback. You can reuse `LocalFlags` in previews.
+
+```swift
+import CheckoutFeature
 import EasyFeatureFlag
 import Testing
 
@@ -131,15 +167,24 @@ struct LocalFlags: FeatureFlag {
     }
 }
 
-@Test func checkoutUsesTheConfiguredFlag() {
-    let flags = LocalFlags(values: ["new-checkout": true])
-    let sut = Checkout(flags: flags)
+@Test(arguments: [true, false])
+func checkoutFollowsTheFlag(enabled: Bool) {
+    let flags = LocalFlags(values: ["new-checkout": enabled, "recommendations": false])
+    let checkout = Checkout(featureFlag: flags)
 
-    #expect(sut.usesNewCheckout == true)
+    #expect(checkout.usesNewCheckout == enabled)
+    #expect(!checkout.showsRecommendations)
+}
+
+@Test func missingFlagsKeepTheClassicExperience() {
+    let checkout = Checkout(featureFlag: LocalFlags(values: [:]))
+
+    #expect(!checkout.usesNewCheckout)
+    #expect(checkout.showsRecommendations)
 }
 ```
 
-Import the module that defines `Checkout` in your test target. Run `swift test` from the package root. The tests require no PostHog credentials.
+Run `swift test` from your package root. The tests require no PostHog credentials.
 
 ## Supported platforms
 
