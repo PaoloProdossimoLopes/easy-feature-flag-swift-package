@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "EasyPostHogFeatureFlag", targets: ["EasyPostHogFeatureFlag"])
     ],
     dependencies: [
+        .package(url: "https://github.com/PaoloProdossimoLopes/easy-mock-swift-package.git", from: "0.2.0"),
         .package(url: "https://github.com/PostHog/posthog-ios.git", from: "4.5.10", traits: [])
     ],
     targets: [
@@ -27,7 +28,11 @@ let package = Package(
         ),
         .testTarget(
             name: "EasyPostHogFeatureFlagTests",
-            dependencies: ["EasyFeatureFlag", "EasyPostHogFeatureFlag"],
+            dependencies: [
+                "EasyFeatureFlag",
+                "EasyPostHogFeatureFlag",
+                .product(name: "EasyMock", package: "easy-mock-swift-package")
+            ],
             swiftSettings: swiftSettings
         )
     ]

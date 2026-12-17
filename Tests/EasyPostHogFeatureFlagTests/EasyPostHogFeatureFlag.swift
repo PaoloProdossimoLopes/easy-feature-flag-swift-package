@@ -1,6 +1,7 @@
 @testable import EasyPostHogFeatureFlag
 
 import EasyFeatureFlag
+import EasyMock
 import Testing
 
 @Suite("EasyPostHogFeatureFlag")
@@ -8,7 +9,7 @@ struct EasyPostHogFeatureFlagTests {
 
     @Test(arguments: [true, false])
     func `should return the flag value even when the default is different`(enabled: Bool) {
-        let sut = makeSut { _, _ in enabled }
+        let (sut, _) = makeSut(returning: enabled)
 
         let result = sut.isOn("new-checkout", default: !enabled)
 
@@ -18,44 +19,42 @@ struct EasyPostHogFeatureFlagTests {
     @Test
     func `should forward the original key exactly once`() {
         let key = "Checkout-V2"
-        var receivedKeys: [String] = []
-        let sut = makeSut { key, _ in
-            receivedKeys.append(key)
-            return true
-        }
+        let (sut, lookup) = makeSut()
 
         _ = sut.isOn(key)
 
-        #expect(receivedKeys == [key])
+        #expect(lookup.spies.map(\.key) == [key])
     }
 
     @Test(arguments: [true, false])
     func `should forward the supplied default when the flag is missing`(defaultValue: Bool) {
-        let sut = makeSut { _, fallback in fallback }
+        let (sut, lookup) = makeSut(returning: defaultValue)
 
         let result = sut.isOn("missing", default: defaultValue)
 
+        #expect(lookup.spies.map(\.fallback) == [defaultValue])
         #expect(result == defaultValue)
     }
 
     @Test
     func `should use false when no default is supplied`() {
-        let sut: any FeatureFlag = makeSut { _, fallback in fallback }
+        let (sut, lookup) = makeSut()
 
         let result = sut.isOn("missing")
 
+        #expect(lookup.spies.map(\.fallback) == [false])
         #expect(result == false)
     }
 
     @Test
     func `should read the latest value on each call`() {
-        var enabled = false
-        let sut = makeSut { _, _ in enabled }
+        let (sut, lookup) = makeSut()
 
         let initialValue = sut.isOn("new-checkout")
-        enabled = true
+        lookup.mock(returning: true)
         let updatedValue = sut.isOn("new-checkout")
 
+        #expect(lookup.spies.map(\.key) == ["new-checkout", "new-checkout"])
         #expect(initialValue == false)
         #expect(updatedValue == true)
     }
@@ -69,7 +68,13 @@ struct EasyPostHogFeatureFlagTests {
         #expect(result == defaultValue)
     }
 
-    private func makeSut(isFeatureEnabled: @escaping (String, Bool) -> Bool) -> EasyPostHogFeatureFlag {
-        EasyPostHogFeatureFlag(isFeatureEnabled: isFeatureEnabled)
+    private typealias Lookup = Mock<(key: String, fallback: Bool), Bool>
+
+    private func makeSut(returning value: Bool = false) -> (sut: any FeatureFlag, lookup: Lookup) {
+        let lookup = Lookup(value)
+        let sut = EasyPostHogFeatureFlag { key, fallback in
+            lookup.synchronize((key, fallback))
+        }
+        return (sut, lookup)
     }
 }
