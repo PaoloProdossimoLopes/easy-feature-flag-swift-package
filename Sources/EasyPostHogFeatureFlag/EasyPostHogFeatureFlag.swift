@@ -2,13 +2,15 @@
 import PostHog
 
 public final class EasyPostHogFeatureFlag: FeatureFlag {
-    private let isFeatureEnabled: (String, Bool) -> Bool
+    private let isFeatureEnabled: @Sendable (String, Bool) -> Bool
 
     public convenience init() {
-        self.init(isFeatureEnabled: PostHogSDK.shared.isFeatureEnabled(_:defaultValue:))
+        self.init { key, value in
+            PostHogSDK.shared.isFeatureEnabled(key, defaultValue: value)
+        }
     }
 
-    init(isFeatureEnabled: @escaping (String, Bool) -> Bool) {
+    init(isFeatureEnabled: @escaping @Sendable (String, Bool) -> Bool) {
         self.isFeatureEnabled = isFeatureEnabled
     }
 

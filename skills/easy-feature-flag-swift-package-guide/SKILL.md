@@ -61,7 +61,7 @@ Reads are synchronous. If the screen needs to refresh when flags load, observe `
 
 ## Use local values in tests and previews
 
-Link the feature and `EasyFeatureFlag` to the test target. Supply explicit values to test both checkout paths and omit keys to test fallbacks. Preserve a stored `false` even when the fallback is `true`.
+Link the feature and `EasyFeatureFlag` to the test target. Supply explicit values to test both checkout paths and omit keys to test fallbacks. Preserve a stored `false` even when the fallback is `true`. `FeatureFlag` refines `Sendable`, so a custom provider must protect any mutable state.
 
 ```swift
 import CheckoutFeature
