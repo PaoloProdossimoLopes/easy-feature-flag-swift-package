@@ -4,6 +4,9 @@
 /// and its configuration outside the feature. Reads are synchronous. If a value
 /// becomes available later, call the method again to read it.
 ///
+/// Conforming types must be `Sendable`, so a provider can be shared across
+/// concurrency domains. Protect any mutable state they hold.
+///
 /// ## Quick Example
 /// ```swift
 /// func shouldShowCheckout(flags: any FeatureFlag) -> Bool {
@@ -26,7 +29,7 @@
 /// flags.isOn("recommendations", default: true) // true
 /// flags.isOn("early-access") // false
 /// ```
-public protocol FeatureFlag {
+public protocol FeatureFlag: Sendable {
 
     /// Returns whether the feature is enabled, using a fallback when its value is unavailable.
     ///
