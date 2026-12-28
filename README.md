@@ -33,13 +33,13 @@ Calling `PostHogSDK.shared` inside checkout ties every test to the shared SDK. P
 
 ### Swift Package Manager
 
-In Xcode, add `https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git` as a package dependency starting at `0.1.0`. Link `EasyFeatureFlag` to feature targets and add `EasyPostHogFeatureFlag` to the app. Link `PostHog` to the target that configures the SDK.
+In Xcode, add `https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git` as a package dependency starting at `0.2.0`. Link `EasyFeatureFlag` to feature targets and add `EasyPostHogFeatureFlag` to the app. Link `PostHog` to the target that configures the SDK.
 
 For Swift Package Manager, add these dependencies to `Package.swift`.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git", from: "0.1.0"),
+    .package(url: "https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git", from: "0.2.0"),
     .package(url: "https://github.com/PostHog/posthog-ios.git", from: "4.5.10", traits: [])
 ]
 ```

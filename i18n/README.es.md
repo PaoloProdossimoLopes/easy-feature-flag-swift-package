@@ -55,13 +55,13 @@ Ahora el módulo de compra solo depende del protocolo. Cada prueba puede elegir 
 
 ### Swift Package Manager
 
-En Xcode, añade `https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git` como dependencia a partir de la versión `0.1.0`. Vincula `EasyFeatureFlag` a los módulos de negocio y añade `EasyPostHogFeatureFlag` a la app. Vincula `PostHog` al target que configura el SDK.
+En Xcode, añade `https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git` como dependencia a partir de la versión `0.2.0`. Vincula `EasyFeatureFlag` a los módulos de negocio y añade `EasyPostHogFeatureFlag` a la app. Vincula `PostHog` al target que configura el SDK.
 
 Para usar Swift Package Manager, añade estas dependencias a `Package.swift`.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git", from: "0.1.0"),
+    .package(url: "https://github.com/PaoloProdossimoLopes/easy-feature-flag-swift-package.git", from: "0.2.0"),
     .package(url: "https://github.com/PostHog/posthog-ios.git", from: "4.5.10", traits: [])
 ]
 ```
